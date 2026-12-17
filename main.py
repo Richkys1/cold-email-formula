@@ -30,14 +30,32 @@ Fill in 60 seconds: trigger = something real you saw; pain = verb + cost ("chasi
 OUTPUT = Path("/output/entry.txt")
 
 
+def validate_entry(text: str) -> None:
+    """Enforce the competition gate before anything is written."""
+    if not text.strip():
+        raise ValueError("entry must not be only whitespace")
+    if not 1 <= len(text) <= 1000:
+        raise ValueError(f"entry must be 1-1000 chars, got {len(text)}")
+    # The formula is useless without its reply calls to action.
+    for required in ('Reply "yes"', 'reply "later"'):
+        if required not in text:
+            raise ValueError(f"entry is missing required line: {required}")
+
+
+def normalize_entry(text: str) -> str:
+    """Normalize line endings and guarantee one trailing newline."""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    if not normalized.endswith("\n"):
+        normalized += "\n"
+    return normalized
+
+
 def main() -> None:
     # Competition gate: UTF-8 text, 1-1000 characters, not only whitespace.
-    if not ENTRY.strip():
-        raise ValueError("entry must not be only whitespace")
-    if not 1 <= len(ENTRY) <= 1000:
-        raise ValueError(f"entry must be 1-1000 chars, got {len(ENTRY)}")
+    entry = normalize_entry(ENTRY)
+    validate_entry(entry)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(ENTRY, encoding="utf-8")
+    OUTPUT.write_text(entry, encoding="utf-8")
 
 
 if __name__ == "__main__":
